@@ -1,0 +1,89 @@
+name: Build extensions
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          java-version: 25
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare signing key
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::error::Thiếu secret SIGNING_KEY (xem README.md, mục Cài đặt lần đầu)"
+            exit 1
+          fi
+          echo "$SIGNING_KEY" | base64 -d > signingkey.jks
+
+      - name: Build APKs
+        env:
+          # CI=true makes the build fail on formatting (spotlessCheck); format instead.
+          CI: "false"
+          ALIAS: ${{ secrets.ALIAS }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          TASKS=()
+          for dir in src/*/*/; do
+            module=$(echo "${dir%/}" | tr '/' ':')
+            TASKS+=(":${module}:assembleRelease")
+          done
+          ./gradlew "${TASKS[@]}"
+
+      - name: Build extension repo
+        env:
+          ALIAS: ${{ secrets.ALIAS }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+        run: |
+          FINGERPRINT=$(keytool -list -v -keystore signingkey.jks -storepass "$KEY_STORE_PASSWORD" -alias "$ALIAS" \
+            | grep -m1 'SHA256:' | sed 's/.*SHA256: //; s/://g' | tr 'A-F' 'a-f')
+          python -m pip install --quiet --upgrade protobuf
+          python .github/scripts/publish.py repo-out "$FINGERPRINT" "$GITHUB_REPOSITORY"
+
+      - name: Upload APKs as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: repo-out/apk/*.apk
+
+      - name: Push to repo branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd repo-out
+          git init -q -b repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "Update extensions repo (${GITHUB_SHA::7})"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
+
+      - name: Clean up
+        if: always()
+        run: rm -f signingkey.jks
