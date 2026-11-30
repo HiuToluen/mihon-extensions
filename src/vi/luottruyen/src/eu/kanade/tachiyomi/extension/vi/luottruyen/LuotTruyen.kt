@@ -163,6 +163,10 @@ abstract class LuotTruyen : KeiSource() {
             // link sits in a data-* attribute.
             .mapNotNull { img ->
                 imageAttributes.firstNotNullOfOrNull { attr -> img.absUrl(attr).takeIf { it.startsWith("http") } }
+                    // Unknown lazy-load attribute name: take any attribute holding an image link.
+                    ?: img.attributes().firstNotNullOfOrNull { attr ->
+                        img.absUrl(attr.key).takeIf { it.startsWith("http") && imageLinkRegex.containsMatchIn(it) }
+                    }
             }
             .distinct()
             .mapIndexed { index, url -> Page(index, imageUrl = url) }
@@ -188,6 +192,7 @@ abstract class LuotTruyen : KeiSource() {
     private companion object {
         const val DOMAIN_PROBE_COUNT = 5
         val imageAttributes = listOf("data-original", "data-src", "data-lazy-src", "data-cdn", "src")
+        val imageLinkRegex = Regex("""\.(jpe?g|png|webp|gif|avif)(\?|$)|ImageContent""", RegexOption.IGNORE_CASE)
         const val LOGIN_REQUIRED = "LuotTruyen yêu cầu đăng nhập: mở truyện bằng WebView (biểu tượng 🌐) rồi đăng nhập một lần."
         val zone: ZoneId = ZoneId.of("Asia/Ho_Chi_Minh")
         val domainRegex = Regex("""luottruyen(\d+)\.com""")
