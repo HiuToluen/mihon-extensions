@@ -1,0 +1,52 @@
+{
+  "name": "Manga VN (c\u00e1 nh\u00e2n)",
+  "badgeLabel": "VN",
+  "signingKey": "384f6e7eae67560a36e8f5a5ac128362c574f1b61be39133e6ab19e7de64bb07",
+  "contact": {
+    "website": "https://github.com/HiuToluen/mihon-extensions"
+  },
+  "extensionList": {
+    "extensions": [
+      {
+        "name": "LuotTruyen",
+        "packageName": "eu.kanade.tachiyomi.extension.vi.luottruyen",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/HiuToluen/mihon-extensions/repo/apk/tachiyomi-vi.luottruyen-v1.6.3.apk",
+          "iconUrl": "https://raw.githubusercontent.com/HiuToluen/mihon-extensions/main/src/vi/luottruyen/res/mipmap-xhdpi/ic_launcher.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106003",
+        "versionName": "1.6.3",
+        "contentWarning": "CONTENT_WARNING_SAFE",
+        "sources": [
+          {
+            "id": "6560112192335153780",
+            "name": "LuotTruyen",
+            "language": "vi",
+            "homeUrl": "https://luottruyen22.com"
+          }
+        ]
+      },
+      {
+        "name": "TruyenQQ VN",
+        "packageName": "eu.kanade.tachiyomi.extension.vi.truyenqqvn",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/HiuToluen/mihon-extensions/repo/apk/tachiyomi-vi.truyenqqvn-v1.6.1.apk",
+          "iconUrl": "https://raw.githubusercontent.com/HiuToluen/mihon-extensions/main/src/vi/truyenqqvn/res/mipmap-xhdpi/ic_launcher.png"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_MIXED",
+        "sources": [
+          {
+            "id": "5606661657341898331",
+            "name": "TruyenQQ VN",
+            "language": "vi",
+            "homeUrl": "https://truyenqq.com.vn"
+          }
+        ]
+      }
+    ]
+  }
+}
