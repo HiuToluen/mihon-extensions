@@ -159,7 +159,13 @@ abstract class LuotTruyen : KeiSource() {
         }
         return response.asJsoup()
             .select(".page-chapter img[data-index]")
-            .mapIndexed { index, img -> Page(index, imageUrl = img.absUrl("src")) }
+            // Some pages are lazy-loaded: `src` holds an inline data: placeholder and the real
+            // link sits in a data-* attribute.
+            .mapNotNull { img ->
+                imageAttributes.firstNotNullOfOrNull { attr -> img.absUrl(attr).takeIf { it.startsWith("http") } }
+            }
+            .distinct()
+            .mapIndexed { index, url -> Page(index, imageUrl = url) }
     }
 
     private fun parseRelativeDate(text: String?): Long {
@@ -181,6 +187,7 @@ abstract class LuotTruyen : KeiSource() {
 
     private companion object {
         const val DOMAIN_PROBE_COUNT = 5
+        val imageAttributes = listOf("data-original", "data-src", "data-lazy-src", "data-cdn", "src")
         const val LOGIN_REQUIRED = "LuotTruyen yêu cầu đăng nhập: mở truyện bằng WebView (biểu tượng 🌐) rồi đăng nhập một lần."
         val zone: ZoneId = ZoneId.of("Asia/Ho_Chi_Minh")
         val domainRegex = Regex("""luottruyen(\d+)\.com""")
